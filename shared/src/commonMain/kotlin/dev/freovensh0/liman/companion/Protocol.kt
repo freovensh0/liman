@@ -82,7 +82,7 @@ data class QrPairPayload(
     }
 }
 
-private fun percentEncode(value: String): String {
+internal fun percentEncode(value: String): String {
     val bytes = value.encodeToByteArray()
     return buildString {
         for (byte in bytes) {
@@ -99,7 +99,7 @@ private fun percentEncode(value: String): String {
     }
 }
 
-private fun percentDecode(value: String): String {
+internal fun percentDecode(value: String): String {
     val result = ByteArray(value.length)
     var count = 0
     var index = 0
