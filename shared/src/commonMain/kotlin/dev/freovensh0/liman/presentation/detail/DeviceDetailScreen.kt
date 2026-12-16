@@ -69,6 +69,8 @@ fun DeviceDetailScreen(
     deviceId: String,
     onBack: () -> Unit,
     onOpenWeb: (Device, String) -> Unit,
+    onOpenTerminal: () -> Unit,
+    onOpenSftp: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DeviceDetailViewModel = koinViewModel(
         key = "device-detail-$deviceId",
@@ -158,6 +160,8 @@ fun DeviceDetailScreen(
                         onSendClipboard = viewModel::sendClipboard,
                         onPullClipboard = viewModel::pullClipboard,
                         onPickFiles = { pickFiles() },
+                        onOpenTerminal = onOpenTerminal,
+                        onOpenSftp = onOpenSftp,
                     )
                 }
             }
@@ -222,6 +226,8 @@ private fun DeviceDetailBody(
     onSendClipboard: () -> Unit,
     onPullClipboard: () -> Unit,
     onPickFiles: () -> Unit,
+    onOpenTerminal: () -> Unit,
+    onOpenSftp: () -> Unit,
 ) {
     val isCompanion = device.kind == DeviceKind.COMPANION
     LazyColumn(
@@ -272,6 +278,8 @@ private fun DeviceDetailBody(
             item(key = "ssh-info") {
                 SshInfoPanel(
                     device = device,
+                    onOpenTerminal = onOpenTerminal,
+                    onOpenSftp = onOpenSftp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = LimanSpacing.x4),
@@ -341,6 +349,8 @@ private fun DeviceDetailBody(
 @Composable
 private fun SshInfoPanel(
     device: Device,
+    onOpenTerminal: () -> Unit,
+    onOpenSftp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LimanPanel(modifier = modifier) {
@@ -355,10 +365,26 @@ private fun SshInfoPanel(
         )
         Spacer(Modifier.height(LimanSpacing.x2))
         Text(
-            text = "SSH terminali ve SFTP sonraki asamada eklenecek.",
+            text = "Baglanti ~/.ssh anahtarlariyla kurulur.",
             style = LimanType.Body,
             color = LimanColors.TextSecondary,
         )
+        Spacer(Modifier.height(LimanSpacing.x4))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(LimanSpacing.x2),
+            verticalArrangement = Arrangement.spacedBy(LimanSpacing.x2),
+        ) {
+            LimanButton(
+                text = "Terminal",
+                onClick = onOpenTerminal,
+                style = LimanButtonStyle.Inverted,
+            )
+            LimanButton(
+                text = "SFTP dosyalari",
+                onClick = onOpenSftp,
+                icon = LimanIcons.Folder,
+            )
+        }
     }
 }
 

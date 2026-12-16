@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import dev.freovensh0.liman.presentation.adddevice.AddDeviceScreen
 import dev.freovensh0.liman.presentation.detail.DeviceDetailScreen
 import dev.freovensh0.liman.presentation.devices.DevicesScreen
+import dev.freovensh0.liman.presentation.ssh.SftpScreen
+import dev.freovensh0.liman.presentation.ssh.SshTerminalScreen
 import dev.freovensh0.liman.presentation.web.WebViewScreen
 import dev.freovensh0.liman.ui.theme.LimanColors
 import dev.freovensh0.liman.ui.theme.LimanTheme
@@ -28,6 +30,8 @@ sealed interface LimanRoute {
     data object AddDevice : LimanRoute
     data class DeviceDetail(val deviceId: String) : LimanRoute
     data class WebView(val deviceId: String, val title: String, val url: String) : LimanRoute
+    data class Terminal(val deviceId: String) : LimanRoute
+    data class Sftp(val deviceId: String) : LimanRoute
 }
 
 private const val RouteSeparator = "\u001F"
@@ -35,12 +39,16 @@ private const val RouteDevices = "devices"
 private const val RouteAdd = "add"
 private const val RouteDetail = "detail"
 private const val RouteWeb = "web"
+private const val RouteTerminal = "terminal"
+private const val RouteSftp = "sftp"
 
 private fun LimanRoute.encode(): String = when (this) {
     LimanRoute.Devices -> RouteDevices
     LimanRoute.AddDevice -> RouteAdd
     is LimanRoute.DeviceDetail -> listOf(RouteDetail, deviceId).joinToString(RouteSeparator)
     is LimanRoute.WebView -> listOf(RouteWeb, deviceId, title, url).joinToString(RouteSeparator)
+    is LimanRoute.Terminal -> listOf(RouteTerminal, deviceId).joinToString(RouteSeparator)
+    is LimanRoute.Sftp -> listOf(RouteSftp, deviceId).joinToString(RouteSeparator)
 }
 
 private fun decodeRoute(encoded: String): LimanRoute {
@@ -53,6 +61,8 @@ private fun decodeRoute(encoded: String): LimanRoute {
             title = parts.getOrElse(2) { "" },
             url = parts.getOrElse(3) { "" },
         )
+        RouteTerminal -> LimanRoute.Terminal(parts.getOrElse(1) { "" })
+        RouteSftp -> LimanRoute.Sftp(parts.getOrElse(1) { "" })
         else -> LimanRoute.Devices
     }
 }
@@ -109,10 +119,20 @@ fun LimanApp() {
                             onOpenWeb = { device, url ->
                                 push(LimanRoute.WebView(device.id, device.name, url))
                             },
+                            onOpenTerminal = { push(LimanRoute.Terminal(route.deviceId)) },
+                            onOpenSftp = { push(LimanRoute.Sftp(route.deviceId)) },
                         )
                         is LimanRoute.WebView -> WebViewScreen(
                             title = route.title,
                             url = route.url,
+                            onBack = pop,
+                        )
+                        is LimanRoute.Terminal -> SshTerminalScreen(
+                            deviceId = route.deviceId,
+                            onBack = pop,
+                        )
+                        is LimanRoute.Sftp -> SftpScreen(
+                            deviceId = route.deviceId,
                             onBack = pop,
                         )
                     }

@@ -20,6 +20,7 @@ import dev.freovensh0.liman.companion.companionModule
 import dev.freovensh0.liman.di.sharedModule
 import dev.freovensh0.liman.platform.desktopPlatformModule
 import dev.freovensh0.liman.presentation.LimanApp
+import dev.freovensh0.liman.ssh.sshModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,7 +29,7 @@ import org.koin.core.context.startKoin
 
 fun main() {
     val koinApp = startKoin {
-        modules(sharedModule, companionModule, desktopPlatformModule())
+        modules(sharedModule, companionModule, sshModule, desktopPlatformModule())
     }
     val controller = koinApp.koin.get<CompanionController>()
     application {

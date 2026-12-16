@@ -117,7 +117,7 @@ class SshShellHandle internal constructor(
     private val channel: ChannelShell,
     private val output: OutputStream,
 ) {
-    private val _output = MutableSharedFlow<ByteArray>(extraBufferCapacity = 256)
+    private val _output = MutableSharedFlow<ByteArray>(replay = 64, extraBufferCapacity = 256)
     val outputFlow: SharedFlow<ByteArray> = _output.asSharedFlow()
 
     private val _closedMessage = MutableStateFlow<String?>(null)
@@ -146,7 +146,11 @@ class SshShellHandle internal constructor(
             } catch (_: IOException) {
                 // Channel closed while reading.
             } finally {
-                val reason = if (channel.exitStatus != -1) "Baglanti kapandi (${channel.exitStatus})" else null
+                val reason = if (channel.exitStatus != -1) {
+                    "Baglanti kapandi (${channel.exitStatus})"
+                } else {
+                    "Oturum kapandi"
+                }
                 _closedMessage.value = reason
                 onClosed(reason)
             }
