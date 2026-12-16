@@ -117,6 +117,10 @@ kotlin {
                 implementation(libs.ktor.client.okhttp)
                 implementation(libs.androidx.biometric)
                 implementation(libs.androidx.fragment)
+                implementation(libs.androidx.camera.core)
+                implementation(libs.androidx.camera.camera2)
+                implementation(libs.androidx.camera.lifecycle)
+                implementation(libs.androidx.camera.view)
             }
         }
 
