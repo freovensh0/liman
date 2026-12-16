@@ -149,10 +149,12 @@ kod buyuk puntoyla yazilir; karsi taraf QR tarayabilir veya adres + kodu elle gi
   cihaz ekrani, cihaz ekleme (eslestir / kod gir / SSH hedefi), cihaz detay (pano, dosya,
   aktarim gecmisi, OpenCode URL), Android on plan servisi + MediaStore indirme + FileProvider
   pano gorseli, masaustu tepsi + `~/Downloads/Liman` indirme.
-- **Asama 2 - devam:** JSch SSH/SFTP cekirdegi, OpenCode WebView (Android) ve tarayicida
-  acma hazir. Terminal/SFTP ekranlari ve Android QR tarama ekleniyor. Masaustunde gomulu
-  WebView yerine simdilik tarayicida acma kullanilir.
-- **Asama 3 - planli:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
+- **Asama 2 - tamam:** JSch SSH/SFTP cekirdegi, uygulama ici terminal ve SFTP ekranlari,
+  Android KameraX + ZXing QR tarama, Android WebView ve tarayicida acma. Masaustunde
+  gomulu WebView KCEF (`compose-webview-multiplatform`) ile calisir; ilk acilista CEF
+  bilesenlerini `~/.liman/cef-bundle` altina indirir, indirilemezse tarayicida acma ve
+  yeniden deneme sunulur.
+- **Asama 3 - devam:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
   masaustu otomatik baslatma, kopan aktarimi yeniden deneme, SSH parola/anahtar secimi.
 
 ## 8. Repo duzeni ve surum politikasi

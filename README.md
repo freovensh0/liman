@@ -14,10 +14,11 @@ Sahip oldugun cihazlara tek pencereden erisim icin local-first bir cihaz konsolu
 - **Asama 1 tamam:** Gomulu Ktor dugumu, QR/kod eslestirme, pano (metin + gorsel),
   akis halinde dosya aktarimi, Quiet Instrument arayuzu, Android on plan servisi,
   masaustu tepsi simgesi ve arka plan dugumu.
-- **Asama 2 devam ediyor:** SSH/SFTP cekirdegi ve OpenCode baglantilari hazir;
-  terminal ve SFTP ekranlari ile Android QR tarama ekleniyor.
-- **Asama 3 planli:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
-  masaustu otomatik baslatma, yeniden deneme.
+- **Asama 2 tamam:** SSH/SFTP cekirdegi, uygulama ici terminal ve SFTP ekranlari,
+  Android QR tarama, Android WebView ve masaustu gomulu WebView (KCEF, ilk acilista
+  bilesen indirir; olmazsa tarayicida acma).
+- **Asama 3 devam ediyor:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
+  masaustu otomatik baslatma, yeniden deneme ve SSH kimlik dogrulama secenekleri planli.
 
 Ayrintili plan: [`docs/plan.md`](docs/plan.md).
 

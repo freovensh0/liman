@@ -37,9 +37,13 @@ Builds in CI are the source of truth; `main` must stay green.
 - `shared/src/androidMain/`, `desktopMain/`: platform actuals and entry points.
 - `companion/`: protocol DTOs and `CompanionController` contract in commonMain; embedded
   Ktor server, client and `companionModule` in jvmSharedMain. Registered in both entry points.
-- `ssh/`: JSch connection/shell/SFTP primitives in jvmSharedMain (UI pending).
+- `ssh/`: JSch connection/shell/SFTP primitives in jvmSharedMain, `JschSshService`, and
+  terminal/SFTP screens under `presentation/ssh`.
 - `platform/`: expect actuals (`PlatformUi.kt`) and per-platform `PlatformInfo`,
-  `ClipboardAccess`, `FileStore` modules. `PlatformUi` currently has desktop WebView placeholder.
+  `ClipboardAccess`, `FileStore` modules. Android WebView uses `AndroidView`; desktop WebView
+  uses KCEF via `compose-webview-multiplatform` (jogamp Maven repo in `settings.gradle.kts`,
+  runtime downloaded on first use to `~/.liman/cef-bundle`, `--add-opens` flags in
+  `shared/build.gradle.kts`). Desktop QR panel is a manual-entry fallback.
 - `docs/plan.md`: scope, architecture, protocol, phases, repo/release policy.
 - `.github/workflows/`: CI builds and artifact uploads only.
 
