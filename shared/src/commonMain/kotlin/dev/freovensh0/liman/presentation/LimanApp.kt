@@ -1,12 +1,73 @@
 package dev.freovensh0.liman.presentation
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.freovensh0.liman.presentation.adddevice.AddDeviceScreen
+import dev.freovensh0.liman.presentation.detail.DeviceDetailScreen
 import dev.freovensh0.liman.presentation.devices.DevicesScreen
+import dev.freovensh0.liman.presentation.web.WebViewScreen
 import dev.freovensh0.liman.ui.theme.LimanColors
 import dev.freovensh0.liman.ui.theme.LimanTheme
+
+sealed interface LimanRoute {
+    data object Devices : LimanRoute
+    data object AddDevice : LimanRoute
+    data class DeviceDetail(val deviceId: String) : LimanRoute
+    data class WebView(val deviceId: String, val title: String, val url: String) : LimanRoute
+}
+
+private const val RouteSeparator = "\u001F"
+private const val RouteDevices = "devices"
+private const val RouteAdd = "add"
+private const val RouteDetail = "detail"
+private const val RouteWeb = "web"
+
+private fun LimanRoute.encode(): String = when (this) {
+    LimanRoute.Devices -> RouteDevices
+    LimanRoute.AddDevice -> RouteAdd
+    is LimanRoute.DeviceDetail -> listOf(RouteDetail, deviceId).joinToString(RouteSeparator)
+    is LimanRoute.WebView -> listOf(RouteWeb, deviceId, title, url).joinToString(RouteSeparator)
+}
+
+private fun decodeRoute(encoded: String): LimanRoute {
+    val parts = encoded.split(RouteSeparator)
+    return when (parts.firstOrNull()) {
+        RouteAdd -> LimanRoute.AddDevice
+        RouteDetail -> LimanRoute.DeviceDetail(parts.getOrElse(1) { "" })
+        RouteWeb -> LimanRoute.WebView(
+            deviceId = parts.getOrElse(1) { "" },
+            title = parts.getOrElse(2) { "" },
+            url = parts.getOrElse(3) { "" },
+        )
+        else -> LimanRoute.Devices
+    }
+}
+
+private val RouteStackSaver = Saver<List<LimanRoute>, String>(
+    save = { routes -> routes.joinToString("\n") { route -> route.encode() } },
+    restore = { saved ->
+        saved.split("\n")
+            .filter { line -> line.isNotEmpty() }
+            .map { line -> decodeRoute(line) }
+            .ifEmpty { listOf(LimanRoute.Devices) }
+    },
+)
+
+private val RouteEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 
 @Composable
 fun LimanApp() {
@@ -15,7 +76,48 @@ fun LimanApp() {
             modifier = Modifier.fillMaxSize(),
             color = LimanColors.Background,
         ) {
-            DevicesScreen()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            ) {
+                var stack by rememberSaveable(stateSaver = RouteStackSaver) {
+                    mutableStateOf(listOf<LimanRoute>(LimanRoute.Devices))
+                }
+                val current = stack.lastOrNull() ?: LimanRoute.Devices
+                val push: (LimanRoute) -> Unit = { route -> stack = stack + route }
+                val pop: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
+                val replaceTop: (LimanRoute) -> Unit = { route -> stack = stack.dropLast(1) + route }
+
+                Crossfade(
+                    targetState = current,
+                    animationSpec = tween(durationMillis = 400, easing = RouteEasing),
+                    label = "limanRoute",
+                ) { route ->
+                    when (route) {
+                        LimanRoute.Devices -> DevicesScreen(
+                            onAddDevice = { push(LimanRoute.AddDevice) },
+                            onDeviceClick = { device -> push(LimanRoute.DeviceDetail(device.id)) },
+                        )
+                        LimanRoute.AddDevice -> AddDeviceScreen(
+                            onBack = pop,
+                            onDeviceSaved = { deviceId -> replaceTop(LimanRoute.DeviceDetail(deviceId)) },
+                        )
+                        is LimanRoute.DeviceDetail -> DeviceDetailScreen(
+                            deviceId = route.deviceId,
+                            onBack = pop,
+                            onOpenWeb = { device, url ->
+                                push(LimanRoute.WebView(device.id, device.name, url))
+                            },
+                        )
+                        is LimanRoute.WebView -> WebViewScreen(
+                            title = route.title,
+                            url = route.url,
+                            onBack = pop,
+                        )
+                    }
+                }
+            }
         }
     }
 }
