@@ -8,9 +8,21 @@ Sahip oldugun cihazlara tek pencereden erisim icin local-first bir cihaz konsolu
 - VPS gibi SSH hedefleri icin SFTP, terminal ve OpenCode web arayuzune gecis.
 - Merkezi sunucu yok; veriler cihazda kalir.
 
+## Durum
+
+- **Asama 0 tamam:** KMP iskeleti, Room veritabani, Koin, CI (yalnizca artifact).
+- **Asama 1 tamam:** Gomulu Ktor dugumu, QR/kod eslestirme, pano (metin + gorsel),
+  akis halinde dosya aktarimi, Quiet Instrument arayuzu, Android on plan servisi,
+  masaustu tepsi simgesi ve arka plan dugumu.
+- **Asama 2 devam ediyor:** SSH/SFTP cekirdegi ve OpenCode baglantilari hazir;
+  terminal ve SFTP ekranlari ile Android QR tarama ekleniyor.
+- **Asama 3 planli:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
+  masaustu otomatik baslatma, yeniden deneme.
+
+Ayrintili plan: [`docs/plan.md`](docs/plan.md).
+
 ## Gelistirme
 
-Plan, mimari ve yol haritasi: [`docs/plan.md`](docs/plan.md).
 Ajanlar icin calisma kurallari ve komutlar: [`AGENTS.md`](AGENTS.md).
 
 ```bash
@@ -21,6 +33,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ./gradlew :shared:desktopTest
 ./gradlew :shared:run
 ```
+
+Masaustu uygulamasi kapaninca tepsiye kuculur; cikmak icin tepsi menusundeki "Cikis"
+kullanilir. Android'de uygulama acildiginda baglanti dugumu on plan servisi olarak calisir.
 
 ## Surum politikasi
 

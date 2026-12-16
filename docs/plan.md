@@ -141,7 +141,21 @@ kod buyuk puntoyla yazilir; karsi taraf QR tarayabilir veya adres + kodu elle gi
 - Masaustu otomatik baslatma, bildirimler, kopan aktarimi yeniden deneme.
 - Paketleme ve imzalama ayarlari (yalnizca kullanici istediginde surum).
 
-## 7. Repo duzeni ve surum politikasi
+## 7. Uygulama durumu
+
+- **Asama 0 - tamam:** Gradle KMP iskeleti, Room semasi (v1), tema tokenleri, CI.
+- **Asama 1 - tamam:** Ktor CIO dugumu (`/api/v1/info`, `/pair/claim`, `/clipboard`,
+  `/files`) ve istemcisi, eslestirme oturumu (5 dakika, tek kullanim), Room repository,
+  cihaz ekrani, cihaz ekleme (eslestir / kod gir / SSH hedefi), cihaz detay (pano, dosya,
+  aktarim gecmisi, OpenCode URL), Android on plan servisi + MediaStore indirme + FileProvider
+  pano gorseli, masaustu tepsi + `~/Downloads/Liman` indirme.
+- **Asama 2 - devam:** JSch SSH/SFTP cekirdegi, OpenCode WebView (Android) ve tarayicida
+  acma hazir. Terminal/SFTP ekranlari ve Android QR tarama ekleniyor. Masaustunde gomulu
+  WebView yerine simdilik tarayicida acma kullanilir.
+- **Asama 3 - planli:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
+  masaustu otomatik baslatma, kopan aktarimi yeniden deneme, SSH parola/anahtar secimi.
+
+## 8. Repo duzeni ve surum politikasi
 
 - `main` her zaman derlenir ve testlerden gecer; calisma kucuk, tutarli commit'lerle ilerler.
 - Commit bicimi: `type(scope): imperative summary` (lowercase, en fazla 72 karakter, emoji yok).
