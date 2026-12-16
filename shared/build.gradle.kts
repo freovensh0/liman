@@ -135,6 +135,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.ktor.client.java)
                 implementation(libs.ktor.client.cio)
+                implementation(libs.compose.webview.multiplatform)
             }
         }
 
@@ -155,6 +156,9 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "dev.freovensh0.liman.DesktopMainKt"
+
+        jvmArgs("--add-opens", "java.desktop/sun.awt=ALL-UNNAMED")
+        jvmArgs("--add-opens", "java.desktop/java.awt.peer=ALL-UNNAMED")
 
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Msi)
