@@ -16,6 +16,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.freovensh0.liman.companion.CompanionController
+import dev.freovensh0.liman.companion.companionModule
 import dev.freovensh0.liman.di.sharedModule
 import dev.freovensh0.liman.platform.desktopPlatformModule
 import dev.freovensh0.liman.presentation.LimanApp
@@ -27,7 +28,7 @@ import org.koin.core.context.startKoin
 
 fun main() {
     val koinApp = startKoin {
-        modules(sharedModule, desktopPlatformModule())
+        modules(sharedModule, companionModule, desktopPlatformModule())
     }
     val controller = koinApp.koin.get<CompanionController>()
     application {
