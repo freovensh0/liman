@@ -97,6 +97,23 @@ class AddDeviceViewModel(
         }
     }
 
+    fun applyScannedPayload(raw: String): Boolean {
+        val form = pairingPayloadToJoinForm(raw)
+        if (form == null) {
+            _state.update { it.copy(claimError = "QR kod gecersiz.") }
+            return false
+        }
+        _state.update {
+            it.copy(
+                joinHost = form.host,
+                joinPort = form.port,
+                joinCode = form.code,
+                claimError = null,
+            )
+        }
+        return true
+    }
+
     fun claimPairing() {
         val current = _state.value
         if (current.claimInProgress) return

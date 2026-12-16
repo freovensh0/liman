@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.freovensh0.liman.companion.PairingSessionInfo
+import dev.freovensh0.liman.platform.QrScannerPanel
 import dev.freovensh0.liman.platform.encodeQrMatrix
 import dev.freovensh0.liman.presentation.common.formatCountdown
 import dev.freovensh0.liman.presentation.common.nowEpochMs
@@ -116,6 +118,7 @@ fun AddDeviceScreen(
                                 onPortChange = viewModel::updateJoinPort,
                                 onCodeChange = viewModel::updateJoinCode,
                                 onClaim = viewModel::claimPairing,
+                                onScannedPayload = viewModel::applyScannedPayload,
                             )
                             AddDeviceMode.Ssh -> SshPanel(
                                 state = state,
@@ -284,7 +287,7 @@ private fun PairingAddressesSection(session: PairingSessionInfo) {
 @Composable
 private fun PairingHint() {
     Text(
-        text = "Telefonda Liman > Cihaz ekle > QR tara veya kodu gir",
+        text = "Diger cihazda Liman > Cihaz ekle > Kod gir > QR tara veya adresi elle gir.",
         style = LimanType.Body,
         color = LimanColors.TextSecondary,
     )
@@ -337,12 +340,40 @@ private fun JoinPanel(
     onPortChange: (String) -> Unit,
     onCodeChange: (String) -> Unit,
     onClaim: () -> Unit,
+    onScannedPayload: (String) -> Boolean,
 ) {
+    var scannerVisible by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (scannerVisible) {
+            QrScannerPanel(
+                onScanned = { raw ->
+                    scannerVisible = false
+                    onScannedPayload(raw)
+                },
+                onCancel = { scannerVisible = false },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(420.dp),
+            )
+            Spacer(Modifier.height(LimanSpacing.x3))
+            Text(
+                text = "QR kod okunmazsa adresi ve 6 haneli kodu elle girebilirsiniz.",
+                style = LimanType.Body,
+                color = LimanColors.TextSecondary,
+            )
+            return@Column
+        }
         Text(
-            text = "Karsi cihazdaki 6 haneli kodu ve adresi girin.",
+            text = "Karsi cihazdaki 6 haneli kodu ve adresi girin veya QR kodu tarayin.",
             style = LimanType.Body,
             color = LimanColors.TextSecondary,
+        )
+        Spacer(Modifier.height(LimanSpacing.x4))
+        LimanButton(
+            text = "QR tara",
+            onClick = { scannerVisible = true },
+            style = LimanButtonStyle.Idle,
+            enabled = !state.claimInProgress,
         )
         Spacer(Modifier.height(LimanSpacing.x4))
         LimanTextField(

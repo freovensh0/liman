@@ -10,6 +10,13 @@ expect fun rememberFilePicker(onPicked: (List<PickedFile>) -> Unit): () -> Unit
 @Composable
 expect fun PlatformWebView(url: String, modifier: Modifier = Modifier)
 
+@Composable
+expect fun QrScannerPanel(
+    onScanned: (String) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+)
+
 expect fun openInBrowser(url: String)
 
 expect fun encodeQrMatrix(text: String): List<BooleanArray>
