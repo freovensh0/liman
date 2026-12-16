@@ -19,7 +19,6 @@ abstract class LimanDatabase : RoomDatabase() {
     abstract fun settingDao(): SettingDao
 }
 
-@Suppress("NO_ACTUAL_FOR_EXPECT")
 expect object LimanDatabaseConstructor : RoomDatabaseConstructor<LimanDatabase>
 
 interface DatabaseProvider {
