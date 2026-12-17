@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import dev.freovensh0.liman.companion.CompanionServerStatus
 import dev.freovensh0.liman.core.model.Device
 import dev.freovensh0.liman.core.model.PlatformInfo
+import dev.freovensh0.liman.core.model.PlatformKind
+import dev.freovensh0.liman.platform.TailscaleStatus
+import dev.freovensh0.liman.platform.openTailscaleApp
 import dev.freovensh0.liman.presentation.common.deviceAddress
 import dev.freovensh0.liman.presentation.common.deviceKindLabel
 import dev.freovensh0.liman.presentation.common.platformLabel
@@ -83,6 +86,11 @@ fun DevicesContent(
                 .padding(horizontal = horizontalPadding),
         ) {
             Spacer(Modifier.height(LimanSpacing.x6))
+            TailscaleStatusStrip(
+                status = state.tailscaleStatus,
+                canOpenTailscale = platformInfo.kind == PlatformKind.ANDROID,
+            )
+            Spacer(Modifier.height(LimanSpacing.x3))
             MonoLabel("Liman / Cihazlar")
             Spacer(Modifier.height(LimanSpacing.x2))
             if (wide) {
@@ -177,6 +185,39 @@ fun DevicesContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TailscaleStatusStrip(
+    status: TailscaleStatus,
+    canOpenTailscale: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(LimanSpacing.x3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusLine(
+            text = when (status) {
+                TailscaleStatus.Checking -> "Tailscale kontrol ediliyor"
+                TailscaleStatus.Connected -> "Tailscale bagli"
+                TailscaleStatus.Disconnected -> "Tailscale bagli degil"
+            },
+            modifier = Modifier.weight(1f),
+            active = status == TailscaleStatus.Connected,
+        )
+        if (canOpenTailscale) {
+            LimanButton(
+                text = "Tailscale ac",
+                onClick = { openTailscaleApp() },
+                style = if (status == TailscaleStatus.Disconnected) {
+                    LimanButtonStyle.Inverted
+                } else {
+                    LimanButtonStyle.Idle
+                },
+            )
         }
     }
 }

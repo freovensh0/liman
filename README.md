@@ -19,6 +19,8 @@ Sahip oldugun cihazlara tek pencereden erisim icin local-first bir cihaz konsolu
   bilesen indirir; olmazsa tarayicida acma).
 - **Asama 3 devam ediyor:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
   masaustu otomatik baslatma, yeniden deneme ve SSH kimlik dogrulama secenekleri planli.
+- Ana ekranda Tailscale baglanti durumu sinyali; Android'de Tailscale uygulamasini acma
+  dugmesi. Ust ekranlarda sistem geri tusu rota yiginiyla birlikte calisir.
 
 Ayrintili plan: [`docs/plan.md`](docs/plan.md).
 

@@ -20,3 +20,16 @@ expect fun QrScannerPanel(
 expect fun openInBrowser(url: String)
 
 expect fun encodeQrMatrix(text: String): List<BooleanArray>
+
+enum class TailscaleStatus {
+    Checking,
+    Connected,
+    Disconnected,
+}
+
+@Composable
+expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
+
+expect fun currentTailscaleStatus(): TailscaleStatus
+
+expect fun openTailscaleApp(): Boolean

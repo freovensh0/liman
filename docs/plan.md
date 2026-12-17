@@ -156,6 +156,9 @@ kod buyuk puntoyla yazilir; karsi taraf QR tarayabilir veya adres + kodu elle gi
   yeniden deneme sunulur.
 - **Asama 3 - devam:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
   masaustu otomatik baslatma, kopan aktarimi yeniden deneme, SSH parola/anahtar secimi.
+  Ana ekranda 100.64.0.0/10 adresinden yoklanan Tailscale durum sinyali ve Android'de
+  `com.tailscale.ipn.MainActivity`'yi acan hizli dugme hazir; sistem geri tusu rota
+  yiginiyla birlikte ust ekrani kapatir.
 
 ## 8. Repo duzeni ve surum politikasi
 

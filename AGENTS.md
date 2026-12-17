@@ -39,8 +39,9 @@ Builds in CI are the source of truth; `main` must stay green.
   Ktor server, client and `companionModule` in jvmSharedMain. Registered in both entry points.
 - `ssh/`: JSch connection/shell/SFTP primitives in jvmSharedMain, `JschSshService`, and
   terminal/SFTP screens under `presentation/ssh`.
-- `platform/`: expect actuals (`PlatformUi.kt`) and per-platform `PlatformInfo`,
-  `ClipboardAccess`, `FileStore` modules. Android WebView uses `AndroidView`; desktop WebView
+- `platform/`: expect actuals (`PlatformUi.kt`, including `PlatformBackHandler`, Tailscale status
+  probe and Android Tailscale launch) and per-platform `PlatformInfo`, `ClipboardAccess`,
+  `FileStore` modules. Android WebView uses `AndroidView`; desktop WebView
   uses KCEF via `compose-webview-multiplatform` (jogamp Maven repo in `settings.gradle.kts`,
   runtime downloaded on first use to `~/.liman/cef-bundle`, `--add-opens` flags in
   `shared/build.gradle.kts`). Desktop QR panel is a manual-entry fallback.

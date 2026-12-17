@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.freovensh0.liman.platform.PlatformBackHandler
 import dev.freovensh0.liman.presentation.adddevice.AddDeviceScreen
 import dev.freovensh0.liman.presentation.detail.DeviceDetailScreen
 import dev.freovensh0.liman.presentation.devices.DevicesScreen
@@ -98,6 +99,8 @@ fun LimanApp() {
                 val push: (LimanRoute) -> Unit = { route -> stack = stack + route }
                 val pop: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
                 val replaceTop: (LimanRoute) -> Unit = { route -> stack = stack.dropLast(1) + route }
+
+                PlatformBackHandler(enabled = stack.size > 1, onBack = pop)
 
                 Crossfade(
                     targetState = current,

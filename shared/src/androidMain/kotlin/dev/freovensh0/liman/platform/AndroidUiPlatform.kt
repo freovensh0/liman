@@ -1,6 +1,7 @@
 package dev.freovensh0.liman.platform
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -481,3 +482,24 @@ private fun ImageProxy.luminancePlane(width: Int, height: Int): ByteArray? {
     return if (written == data.size) data else null
 }
 
+
+@Composable
+actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = enabled, onBack = onBack)
+}
+
+actual fun currentTailscaleStatus(): TailscaleStatus =
+    if (tailscaleIpv4Addresses().isNotEmpty()) TailscaleStatus.Connected else TailscaleStatus.Disconnected
+
+actual fun openTailscaleApp(): Boolean {
+    val context = AndroidContextHolder.appContext ?: return false
+    val intent = Intent(Intent.ACTION_MAIN).apply {
+        addCategory(Intent.CATEGORY_LAUNCHER)
+        component = ComponentName("com.tailscale.ipn", "com.tailscale.ipn.MainActivity")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    return runCatching {
+        context.startActivity(intent)
+        true
+    }.getOrDefault(false)
+}

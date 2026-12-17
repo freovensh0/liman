@@ -30,7 +30,20 @@ fun localIpv4Addresses(): List<String> = runCatching {
         .toList()
 }.getOrDefault(emptyList())
 
-private fun isTailscaleAddress(address: String): Boolean {
+fun tailscaleIpv4Addresses(): List<String> = runCatching {
+    NetworkInterface.getNetworkInterfaces()
+        .asSequence()
+        .filter { it.isUp && !it.isLoopback }
+        .flatMap { it.inetAddresses.asSequence() }
+        .filterIsInstance<Inet4Address>()
+        .filter { !it.isLoopbackAddress }
+        .mapNotNull { it.hostAddress }
+        .filter(::isTailscaleAddress)
+        .distinct()
+        .toList()
+}.getOrDefault(emptyList())
+
+internal fun isTailscaleAddress(address: String): Boolean {
     val parts = address.split('.')
     if (parts.size != 4) return false
     val first = parts[0].toIntOrNull() ?: return false

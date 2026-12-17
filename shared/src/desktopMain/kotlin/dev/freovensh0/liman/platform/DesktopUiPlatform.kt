@@ -247,3 +247,12 @@ actual fun QrScannerPanel(
         )
     }
 }
+
+@Composable
+actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
+}
+
+actual fun currentTailscaleStatus(): TailscaleStatus =
+    if (tailscaleIpv4Addresses().isNotEmpty()) TailscaleStatus.Connected else TailscaleStatus.Disconnected
+
+actual fun openTailscaleApp(): Boolean = false
