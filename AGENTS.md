@@ -3,9 +3,10 @@
 ## Project
 
 LIMAN is a local-first device console for Android, Windows and Linux. It pairs companion
-devices over an existing Tailscale network for manual clipboard/image and file transfer, and
-connects to SSH targets for SFTP/terminal and OpenCode web URLs. Kotlin Multiplatform +
-Compose Multiplatform; Room, Koin, Ktor; Gradle 9.7.1, Kotlin 2.4.0, AGP 9.4.0, JDK 21.
+devices over an existing Tailscale network for manual clipboard/image and file transfer plus
+in-app terminal commands (no SSH setup required), and connects to SSH targets for SFTP/terminal
+and OpenCode web URLs. Kotlin Multiplatform + Compose Multiplatform; Room, Koin, Ktor; Gradle
+9.7.1, Kotlin 2.4.0, AGP 9.4.0, JDK 21.
 
 Read `docs/plan.md` before starting work. Product copy and docs are Turkish; code identifiers,
 comments and commit messages are English.
@@ -36,15 +37,22 @@ Builds in CI are the source of truth; `main` must stay green.
 - `shared/src/jvmSharedMain/`: JVM-shared code for Android and desktop (Ktor node, SSH/SFTP).
 - `shared/src/androidMain/`, `desktopMain/`: platform actuals and entry points.
 - `companion/`: protocol DTOs and `CompanionController` contract in commonMain; embedded
-  Ktor server, client and `companionModule` in jvmSharedMain. Registered in both entry points.
+  Ktor server, client, `CompanionShells` (`/api/v1/shell`) and `companionModule` in
+  jvmSharedMain. Registered in both entry points. Companion terminal commands are
+  token-authenticated; SSH targets keep using `~/.ssh` defaults.
 - `ssh/`: JSch connection/shell/SFTP primitives in jvmSharedMain, `JschSshService`, and
-  terminal/SFTP screens under `presentation/ssh`.
+  terminal/SFTP screens under `presentation/ssh` (the shared terminal screen serves both
+  companion shell and SSH sessions).
 - `platform/`: expect actuals (`PlatformUi.kt`, including `PlatformBackHandler`, Tailscale status
-  probe and Android Tailscale launch) and per-platform `PlatformInfo`, `ClipboardAccess`,
-  `FileStore` modules. Android WebView uses `AndroidView`; desktop WebView
-  uses KCEF via `compose-webview-multiplatform` (jogamp Maven repo in `settings.gradle.kts`,
+  probe and Android Tailscale launch, biometric unlock, secret hashing, local notifications,
+  desktop autostart) and per-platform `PlatformInfo`, `ClipboardAccess`, `FileStore` modules.
+  Android share intents are copied to cache in `AndroidShareInbox` (`ACTION_SEND`, `*/*`) and
+  handled by `presentation/share`. Android WebView uses `AndroidView`; desktop WebView uses
+  KCEF via `compose-webview-multiplatform` (jogamp Maven repo in `settings.gradle.kts`,
   runtime downloaded on first use to `~/.liman/cef-bundle`, `--add-opens` flags in
   `shared/build.gradle.kts`). Desktop QR panel is a manual-entry fallback.
+- `presentation/lock`, `presentation/settings`, `presentation/share`: optional PIN/biometric
+  lock, settings (lock + desktop autostart), and Android share-target device picker.
 - `docs/plan.md`: scope, architecture, protocol, phases, repo/release policy.
 - `.github/workflows/`: CI builds and artifact uploads only.
 

@@ -256,3 +256,23 @@ actual fun currentTailscaleStatus(): TailscaleStatus =
     if (tailscaleIpv4Addresses().isNotEmpty()) TailscaleStatus.Connected else TailscaleStatus.Disconnected
 
 actual fun openTailscaleApp(): Boolean = false
+
+@Composable
+actual fun rememberBiometricUnlock(
+    onSuccess: () -> Unit,
+    onFailure: (String) -> Unit,
+): BiometricUnlock = BiometricUnlock(available = false, request = {})
+
+actual fun hashSecret(value: String): String = sha256Hex(value)
+
+actual fun showLocalNotification(title: String, body: String) {
+    val os = System.getProperty("os.name").orEmpty().lowercase()
+    if (!os.contains("linux")) return
+    runCatching {
+        ProcessBuilder("notify-send", title, body).start()
+    }
+}
+
+actual fun currentAutostartState(): AutostartState = desktopAutostartState()
+
+actual fun setAutostartEnabled(enabled: Boolean): Boolean = setDesktopAutostart(enabled)

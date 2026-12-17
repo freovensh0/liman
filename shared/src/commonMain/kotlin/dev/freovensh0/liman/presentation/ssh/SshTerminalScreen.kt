@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.freovensh0.liman.core.model.DeviceKind
 import dev.freovensh0.liman.presentation.common.deviceAddress
 import dev.freovensh0.liman.ui.components.LimanButton
 import dev.freovensh0.liman.ui.components.LimanButtonStyle
@@ -86,7 +87,8 @@ fun SshTerminalScreen(
                     else -> "Cihaz bulunamadi"
                 },
                 subtitle = state.device?.let { device ->
-                    "${deviceAddress(device)} / SSH terminali"
+                    val kind = if (device.kind == DeviceKind.COMPANION) "Cihaz terminali" else "SSH terminali"
+                    "${deviceAddress(device)} / $kind"
                 },
                 onBack = onBack,
             )
@@ -137,7 +139,7 @@ private fun MissingDevicePanel(
         MonoLabel("Cihaz bulunamadi")
         Spacer(Modifier.height(LimanSpacing.x2))
         Text(
-            text = "Bu SSH hedefi kaldirilmis olabilir veya kaydi bulunamadi.",
+            text = "Bu cihaz kaldirilmis olabilir veya kaydi bulunamadi.",
             style = LimanType.Body,
             color = LimanColors.TextSecondary,
         )
@@ -162,6 +164,7 @@ private fun TerminalBody(
     modifier: Modifier = Modifier,
 ) {
     val connected = state.status == SshTerminalStatus.Connected
+    val isCompanion = state.device?.kind == DeviceKind.COMPANION
     val canRetry = state.status == SshTerminalStatus.Error || state.status == SshTerminalStatus.Closed
     Column(modifier = modifier.padding(top = LimanSpacing.x3)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,18 +196,20 @@ private fun TerminalBody(
             horizontalArrangement = Arrangement.spacedBy(LimanSpacing.x2),
             verticalArrangement = Arrangement.spacedBy(LimanSpacing.x2),
         ) {
-            LimanButton(
-                text = "Ctrl+C",
-                onClick = { onSendRaw("\u0003") },
-                enabled = connected,
-                horizontalPadding = 14.dp,
-            )
-            LimanButton(
-                text = "Tab",
-                onClick = { onSendRaw("\t") },
-                enabled = connected,
-                horizontalPadding = 14.dp,
-            )
+            if (!isCompanion) {
+                LimanButton(
+                    text = "Ctrl+C",
+                    onClick = { onSendRaw("\u0003") },
+                    enabled = connected,
+                    horizontalPadding = 14.dp,
+                )
+                LimanButton(
+                    text = "Tab",
+                    onClick = { onSendRaw("\t") },
+                    enabled = connected,
+                    horizontalPadding = 14.dp,
+                )
+            }
             LimanButton(
                 text = "Temizle",
                 onClick = onClear,
@@ -220,15 +225,15 @@ private fun TerminalBody(
                 label = "Komut",
                 modifier = Modifier.weight(1f),
                 placeholder = "Komut yaz",
-                enabled = connected,
+                enabled = connected && !state.shellBusy,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
             )
             Spacer(Modifier.width(LimanSpacing.x2))
             LimanButton(
-                text = "Gonder",
+                text = if (state.shellBusy) "Calisiyor" else "Gonder",
                 onClick = onSend,
-                enabled = connected && state.composer.isNotEmpty(),
+                enabled = connected && state.composer.isNotEmpty() && !state.shellBusy,
                 style = LimanButtonStyle.Inverted,
                 icon = LimanIcons.Send,
                 horizontalPadding = 16.dp,

@@ -5,7 +5,10 @@ Sahip oldugun cihazlara tek pencereden erisim icin local-first bir cihaz konsolu
 - Android, Windows ve Linux'ta calisir; cihazlar Tailscale uzerinden birbirine baglanir.
 - Es cihazlar arasinda QR veya 6 haneli kodla eslestirme.
 - Manuel pano aktarimi (metin ve gorsel) ve tek seferlik dosya gonder/al.
+- Es cihazlarin terminalini uygulama icinde acma (ek SSH ayari gerekmez).
 - VPS gibi SSH hedefleri icin SFTP, terminal ve OpenCode web arayuzune gecis.
+- Android paylasim menusunden cihaza metin/dosya gonderimi, istege bagli PIN/biyometrik
+  kilit, masaustu otomatik baslatma ve bildirimler.
 - Merkezi sunucu yok; veriler cihazda kalir.
 
 ## Durum
@@ -17,8 +20,11 @@ Sahip oldugun cihazlara tek pencereden erisim icin local-first bir cihaz konsolu
 - **Asama 2 tamam:** SSH/SFTP cekirdegi, uygulama ici terminal ve SFTP ekranlari,
   Android QR tarama, Android WebView ve masaustu gomulu WebView (KCEF, ilk acilista
   bilesen indirir; olmazsa tarayicida acma).
-- **Asama 3 devam ediyor:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
-  masaustu otomatik baslatma, yeniden deneme ve SSH kimlik dogrulama secenekleri planli.
+- **Asama 3 tamam:** Android paylasim hedefi (`Paylas -> Liman`), Ayarlar'dan istege bagli
+  PIN/biyometrik kilit, masaustu otomatik baslatma, yerel bildirimler (Android bildirim
+  kanali, Linux `notify-send`), kopan dosya aktarimini otomatik yeniden deneme ve basarisiz
+  aktarimlar icin elle tekrar deneme. Es cihazlarin terminali token'li companion dugumu
+  uzerinden uygulama icinde acilir; SSH hedefleri `~/.ssh` anahtarlariyla calismaya devam eder.
 - Ana ekranda Tailscale baglanti durumu sinyali; Android'de Tailscale uygulamasini acma
   dugmesi. Ust ekranlarda sistem geri tusu rota yiginiyla birlikte calisir.
 

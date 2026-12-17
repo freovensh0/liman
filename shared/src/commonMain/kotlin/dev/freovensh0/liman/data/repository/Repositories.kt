@@ -52,6 +52,8 @@ class TransferRepository(private val dao: TransferDao) {
 }
 
 class SettingsRepository(private val dao: SettingDao) {
+    fun observe(key: String): Flow<String?> = dao.observe(key)
+
     suspend fun get(key: String): String? = dao.get(key)
 
     suspend fun put(key: String, value: String) {

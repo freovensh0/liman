@@ -33,3 +33,27 @@ expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
 expect fun currentTailscaleStatus(): TailscaleStatus
 
 expect fun openTailscaleApp(): Boolean
+
+data class BiometricUnlock(
+    val available: Boolean,
+    val request: () -> Unit,
+)
+
+@Composable
+expect fun rememberBiometricUnlock(
+    onSuccess: () -> Unit,
+    onFailure: (String) -> Unit,
+): BiometricUnlock
+
+expect fun hashSecret(value: String): String
+
+expect fun showLocalNotification(title: String, body: String)
+
+data class AutostartState(
+    val supported: Boolean,
+    val enabled: Boolean,
+)
+
+expect fun currentAutostartState(): AutostartState
+
+expect fun setAutostartEnabled(enabled: Boolean): Boolean

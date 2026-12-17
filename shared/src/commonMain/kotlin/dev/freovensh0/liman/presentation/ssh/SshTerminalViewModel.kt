@@ -2,6 +2,8 @@ package dev.freovensh0.liman.presentation.ssh
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.freovensh0.liman.companion.CompanionController
+import dev.freovensh0.liman.companion.ShellOutcome
 import dev.freovensh0.liman.core.model.Device
 import dev.freovensh0.liman.core.model.DeviceKind
 import dev.freovensh0.liman.data.repository.DeviceRepository
@@ -26,6 +28,7 @@ data class SshTerminalUiState(
     val status: SshTerminalStatus = SshTerminalStatus.Loading,
     val output: String = "",
     val composer: String = "",
+    val shellBusy: Boolean = false,
     val error: String? = null,
 )
 
@@ -33,6 +36,7 @@ class SshTerminalViewModel(
     private val deviceId: String,
     private val deviceRepository: DeviceRepository,
     private val sshService: SshService,
+    private val companionController: CompanionController,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SshTerminalUiState())
     val state: StateFlow<SshTerminalUiState> = _state.asStateFlow()
@@ -45,6 +49,8 @@ class SshTerminalViewModel(
     private var connectJob: Job? = null
     private var connecting = false
     private var generation = 0
+    private var companionSessionId: String? = null
+    private var companionCwd: String = ""
 
     init {
         viewModelScope.launch {
@@ -81,6 +87,11 @@ class SshTerminalViewModel(
     fun send() {
         val text = _state.value.composer
         if (text.isEmpty()) return
+        val device = _state.value.device
+        if (device?.kind == DeviceKind.COMPANION) {
+            sendCompanionCommand(device, text)
+            return
+        }
         _state.update { it.copy(composer = "") }
         sendRaw("$text\n")
     }
@@ -103,8 +114,14 @@ class SshTerminalViewModel(
         connectJob?.cancel()
         connectJob = null
         closeSession()
+        companionSessionId = null
+        companionCwd = ""
         _state.update {
-            if (it.status == SshTerminalStatus.Loading) it else it.copy(status = SshTerminalStatus.Closed)
+            if (it.status == SshTerminalStatus.Loading) {
+                it
+            } else {
+                it.copy(status = SshTerminalStatus.Closed, shellBusy = false)
+            }
         }
     }
 
@@ -127,11 +144,15 @@ class SshTerminalViewModel(
             var localHandle: SshConnectionHandle? = null
             var localTerminal: SshTerminal? = null
             try {
+                if (device.kind == DeviceKind.COMPANION) {
+                    connectCompanion(device, token)
+                    return@launch
+                }
                 if (device.kind != DeviceKind.SSH) {
                     _state.update {
                         it.copy(
                             status = SshTerminalStatus.Error,
-                            error = "Bu cihaz SSH hedefi degil.",
+                            error = "Bu cihaz terminali desteklemiyor.",
                         )
                     }
                     return@launch
@@ -193,6 +214,96 @@ class SshTerminalViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun connectCompanion(device: Device, token: Int) {
+        val outcome = companionController.executeShell(device, null, "pwd")
+        if (token != generation) return
+        when (outcome) {
+            is ShellOutcome.Success -> {
+                companionSessionId = outcome.execution.sessionId
+                companionCwd = outcome.execution.cwd
+                buffer.clear()
+                buffer.append("Liman terminali hazir. Komut yazip Gonder'e basin.\n")
+                _state.update {
+                    if (token != generation) it else it.copy(
+                        status = SshTerminalStatus.Connected,
+                        output = buffer.text(),
+                        error = null,
+                        shellBusy = false,
+                    )
+                }
+            }
+            is ShellOutcome.Failure -> {
+                _state.update {
+                    it.copy(
+                        status = SshTerminalStatus.Error,
+                        error = outcome.reason.ifBlank { "Cihaza ulasilamadi." },
+                        shellBusy = false,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun sendCompanionCommand(device: Device, text: String) {
+        if (_state.value.shellBusy) return
+        val trimmed = text.trim()
+        if (trimmed == "clear" || trimmed == "cls") {
+            buffer.clear()
+            _state.update { it.copy(composer = "", output = "") }
+            return
+        }
+        val prompt = companionPrompt(device)
+        buffer.append("$prompt$text\n")
+        _state.update {
+            it.copy(
+                composer = "",
+                output = buffer.text(),
+                shellBusy = true,
+            )
+        }
+        viewModelScope.launch {
+            val outcome = companionController.executeShell(device, companionSessionId, text)
+            if (_state.value.device?.id != device.id) return@launch
+            when (outcome) {
+                is ShellOutcome.Success -> {
+                    val execution = outcome.execution
+                    if (execution.sessionId.isNotBlank()) companionSessionId = execution.sessionId
+                    if (execution.cwd.isNotBlank()) companionCwd = execution.cwd
+                    if (execution.output.isNotEmpty()) {
+                        buffer.append(execution.output)
+                        if (!execution.output.endsWith("\n")) buffer.append("\n")
+                    }
+                    if (execution.exitCode != 0) {
+                        buffer.append("[cikis kodu ${execution.exitCode}]\n")
+                    }
+                    _state.update {
+                        it.copy(
+                            status = SshTerminalStatus.Connected,
+                            output = buffer.text(),
+                            shellBusy = false,
+                            error = null,
+                        )
+                    }
+                }
+                is ShellOutcome.Failure -> {
+                    buffer.append("[hata] ${outcome.reason.ifBlank { "Komut calistirilamadi." }}\n")
+                    _state.update {
+                        it.copy(
+                            status = SshTerminalStatus.Connected,
+                            output = buffer.text(),
+                            shellBusy = false,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun companionPrompt(device: Device): String {
+        val cwd = companionCwd.ifBlank { "~" }
+        return "[${device.name} $cwd]$ "
     }
 
     private fun cancelObserving() {

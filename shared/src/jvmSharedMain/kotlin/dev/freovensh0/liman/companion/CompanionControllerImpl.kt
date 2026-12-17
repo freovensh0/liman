@@ -1,6 +1,7 @@
 package dev.freovensh0.liman.companion
 
 import dev.freovensh0.liman.core.model.ClipboardAccess
+import dev.freovensh0.liman.core.model.ClipboardContent
 import dev.freovensh0.liman.core.model.Device
 import dev.freovensh0.liman.core.model.DeviceKind
 import dev.freovensh0.liman.core.model.FileStore
@@ -267,6 +268,71 @@ class CompanionControllerImpl(
         }
     }
 
+    override suspend fun sendSharedText(device: Device, text: String): ActionOutcome {
+        if (device.kind != DeviceKind.COMPANION) {
+            return ActionOutcome.Failure("Bu cihaz turu desteklenmiyor")
+        }
+        val content = ClipboardContent.Text(text)
+        return withContext(Dispatchers.IO) {
+            try {
+                client.postClipboard(device, content.toClipboardDto(), ensureDeviceId())
+                saveTransfer(
+                    deviceId = device.id,
+                    direction = TransferDirection.SENT,
+                    kind = TransferKind.CLIPBOARD_TEXT,
+                    displayName = content.transferDisplayName(),
+                    byteCount = content.byteSize(),
+                    status = TransferStatus.COMPLETED,
+                )
+                ActionOutcome.Success("Metin gonderildi")
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Throwable) {
+                runCatching {
+                    saveTransfer(
+                        deviceId = device.id,
+                        direction = TransferDirection.SENT,
+                        kind = TransferKind.CLIPBOARD_TEXT,
+                        displayName = content.transferDisplayName(),
+                        byteCount = content.byteSize(),
+                        status = TransferStatus.FAILED,
+                    )
+                }
+                ActionOutcome.Failure("Metin gonderilemedi")
+            }
+        }
+    }
+
+    override suspend fun executeShell(device: Device, sessionId: String?, command: String): ShellOutcome {
+        if (device.kind != DeviceKind.COMPANION) {
+            return ShellOutcome.Failure("Bu cihaz turu desteklenmiyor")
+        }
+        if (command.isBlank()) {
+            return ShellOutcome.Success(ShellExecutionResult(sessionId.orEmpty(), "", 0, ""))
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                val response = client.executeShell(
+                    device = device,
+                    request = ShellRequestDto(sessionId = sessionId, command = command),
+                    callerDeviceId = ensureDeviceId(),
+                )
+                ShellOutcome.Success(
+                    ShellExecutionResult(
+                        sessionId = response.sessionId,
+                        output = response.output,
+                        exitCode = response.exitCode,
+                        cwd = response.cwd,
+                    ),
+                )
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                ShellOutcome.Failure(error.message?.takeIf { it.isNotBlank() } ?: "Komut calistirilamadi")
+            }
+        }
+    }
+
     override suspend fun pullClipboard(device: Device): ActionOutcome {
         if (device.kind != DeviceKind.COMPANION) {
             return ActionOutcome.Failure("Bu cihaz turu desteklenmiyor")
@@ -322,32 +388,43 @@ class CompanionControllerImpl(
             return ActionOutcome.Failure("Bu cihaz turu desteklenmiyor")
         }
         return withContext(Dispatchers.IO) {
-            try {
-                val response = client.uploadFile(device, file, onProgress, ensureDeviceId())
-                saveTransfer(
-                    deviceId = device.id,
-                    direction = TransferDirection.SENT,
-                    kind = TransferKind.FILE,
-                    displayName = response.savedName,
-                    byteCount = response.bytes,
-                    status = TransferStatus.COMPLETED,
-                )
-                ActionOutcome.Success("Dosya gonderildi: ${file.name}")
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Throwable) {
-                runCatching {
+            var lastError: Throwable? = null
+            for (attempt in 0..1) {
+                try {
+                    if (attempt > 0) onProgress(0L, file.sizeBytes)
+                    val response = client.uploadFile(device, file, onProgress, ensureDeviceId())
                     saveTransfer(
                         deviceId = device.id,
                         direction = TransferDirection.SENT,
                         kind = TransferKind.FILE,
-                        displayName = file.name,
-                        byteCount = file.sizeBytes ?: 0L,
-                        status = TransferStatus.FAILED,
+                        displayName = response.savedName,
+                        byteCount = response.bytes,
+                        status = TransferStatus.COMPLETED,
                     )
+                    return@withContext ActionOutcome.Success("Dosya gonderildi: ${file.name}")
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Throwable) {
+                    lastError = error
+                    val retryable = (error as? CompanionHttpException)?.statusCode
+                        ?.let { code -> code >= 500 || code == 408 || code == 429 } ?: true
+                    if (!retryable) break
                 }
-                ActionOutcome.Failure("Dosya gonderilemedi")
             }
+            runCatching {
+                saveTransfer(
+                    deviceId = device.id,
+                    direction = TransferDirection.SENT,
+                    kind = TransferKind.FILE,
+                    displayName = file.name,
+                    byteCount = file.sizeBytes ?: 0L,
+                    status = TransferStatus.FAILED,
+                )
+            }
+            ActionOutcome.Failure(
+                lastError?.message?.takeIf { it.isNotBlank() }?.let { "Dosya gonderilemedi: $it" }
+                    ?: "Dosya gonderilemedi",
+            )
         }
     }
 

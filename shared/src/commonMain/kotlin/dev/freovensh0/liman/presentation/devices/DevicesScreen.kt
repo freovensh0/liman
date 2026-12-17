@@ -53,6 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun DevicesScreen(
     modifier: Modifier = Modifier,
     onAddDevice: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onDeviceClick: (Device) -> Unit = {},
     viewModel: DevicesViewModel = koinViewModel(),
 ) {
@@ -62,6 +63,7 @@ fun DevicesScreen(
         platformInfo = viewModel.platformInfo,
         modifier = modifier,
         onAddDevice = onAddDevice,
+        onOpenSettings = onOpenSettings,
         onDeviceClick = onDeviceClick,
     )
 }
@@ -72,6 +74,7 @@ fun DevicesContent(
     platformInfo: PlatformInfo,
     modifier: Modifier = Modifier,
     onAddDevice: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onDeviceClick: (Device) -> Unit = {},
 ) {
     LimanScreenContainer(modifier = modifier) {
@@ -91,7 +94,18 @@ fun DevicesContent(
                 canOpenTailscale = platformInfo.kind == PlatformKind.ANDROID,
             )
             Spacer(Modifier.height(LimanSpacing.x3))
-            MonoLabel("Liman / Cihazlar")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MonoLabel("Liman / Cihazlar")
+                LimanButton(
+                    text = "Ayarlar",
+                    onClick = onOpenSettings,
+                    style = LimanButtonStyle.Idle,
+                )
+            }
             Spacer(Modifier.height(LimanSpacing.x2))
             if (wide) {
                 Row(

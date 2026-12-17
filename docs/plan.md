@@ -22,6 +22,7 @@ kendi VPN'ini veya merkezi bir sunucu yazmaz.
 - Es cihazlar arasi eslestirme: QR kod ve 6 haneli kod ile.
 - Es cihazlar arasi manuel pano aktarimi: metin ve gorsel.
 - Es cihazlar arasi tek seferlik dosya gonder/al, ilerleme ve iptal.
+- Es cihazlar icin uygulama ici terminal (SSH ayari gerekmeden companion dugumu uzerinden).
 - SSH hedefleri icin SFTP ile dosya aktarimi ve uygulama ici SSH terminali.
 - Cihaz basina OpenCode web adresi; uygulama ici WebView ve tarayicida acma secenegi.
 - Uygulama Android'de on plan servisi, masaustunde tepsi simgesi ile surekli acik kalir.
@@ -46,7 +47,8 @@ Tek KMP kod tabani, iki Gradle modulu:
 
 1. **Es cihaz (companion):** Uygulamanin yuklu oldugu Android, Windows ve Linux cihazlari.
    Kendi icinde Tailscale arayuzlerine bagli kucuk bir HTTP dugumu calistirir (varsayilan port
-   47800). Pano ve dosya aktarimlari bu dugum uzerinden dogrudan yapilir.
+   47800). Pano, dosya aktarimlari ve uygulama ici terminal komutlari bu dugum uzerinden
+   dogrudan yapilir.
 2. **SSH hedefi:** VPS gibi arayuzsuz cihazlar. SSH/SFTP ile terminal ve dosya erisimi.
    Ayni makinede uygulama varsa cihaz hem es cihaz hem SSH hedefi olabilir.
 
@@ -96,6 +98,9 @@ bayt akisi.
 - `GET /api/v1/clipboard` - cihazin guncel panosu (`text` veya `image` + base64).
 - `POST /api/v1/clipboard` - gelen panoyu cihazin sistem panosuna yazar.
 - `POST /api/v1/files?name=...` - ham govde ile dosya alir, Indirilenler/Liman altina kaydeder.
+- `POST /api/v1/shell` - `{sessionId?, command}`; token'li es cihazda kabuk komutu calistirir,
+  ciktisi, cikis kodu ve guncel calisma dizinini doner. Terminal bu ucu kullanir; SSH hedefi
+  eklenmeden es cihazlarin komut satiri uygulama icinde acilir.
 
 QR icerigi: `liman://pair?host=<ip>&port=<port>&code=<kod>&deviceId=<id>&name=<ad>`.
 Kod 5 dakika gecerlidir ve tek kullanimliktir. Eslestirme ekranindan hem QR gosterilir hem
@@ -139,6 +144,8 @@ kod buyuk puntoyla yazilir; karsi taraf QR tarayabilir veya adres + kodu elle gi
 
 - Android paylasim hedefi, istege bagli PIN/biyometrik kilit.
 - Masaustu otomatik baslatma, bildirimler, kopan aktarimi yeniden deneme.
+- Es cihaz terminalleri: SSH kullanici/parola/anahtar secimi yerine token'li companion
+  shell ucu; SSH hedefleri varsayilan `~/.ssh` anahtarlariyla calisir.
 - Paketleme ve imzalama ayarlari (yalnizca kullanici istediginde surum).
 
 ## 7. Uygulama durumu
@@ -154,9 +161,13 @@ kod buyuk puntoyla yazilir; karsi taraf QR tarayabilir veya adres + kodu elle gi
   gomulu WebView KCEF (`compose-webview-multiplatform`) ile calisir; ilk acilista CEF
   bilesenlerini `~/.liman/cef-bundle` altina indirir, indirilemezse tarayicida acma ve
   yeniden deneme sunulur.
-- **Asama 3 - devam:** Android paylasim menusu, istege bagli PIN/biyometrik kilit,
-  masaustu otomatik baslatma, kopan aktarimi yeniden deneme, SSH parola/anahtar secimi.
-  Ana ekranda 100.64.0.0/10 adresinden yoklanan Tailscale durum sinyali ve Android'de
+- **Asama 3 - tamam:** Android paylasim hedefi (`ACTION_SEND` metin/dosya, cihaz secimi ve
+  gonderim), Ayarlar'dan istege bagli 4-6 haneli PIN ve Android biyometrik acma, masaustu
+  otomatik baslatma (`.desktop` / Windows `Run` kaydi), yerel bildirimler (Android bildirim
+  kanali, Linux `notify-send`), kopan dosya aktarimini bir kez otomatik yeniden deneme ve
+  basarisiz aktarimlar icin elle tekrar deneme. Es cihazlarin terminali `/api/v1/shell`
+  uzerinden SSH ayari olmadan calisir; SSH hedefleri `~/.ssh` anahtarlariyla calismaya devam
+  eder. Ana ekranda 100.64.0.0/10 adresinden yoklanan Tailscale durum sinyali ve Android'de
   `com.tailscale.ipn.MainActivity`'yi acan hizli dugme hazir; sistem geri tusu rota
   yiginiyla birlikte ust ekrani kapatir.
 

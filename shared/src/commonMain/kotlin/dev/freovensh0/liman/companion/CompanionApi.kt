@@ -38,6 +38,18 @@ sealed interface ActionOutcome {
     data class Failure(val reason: String) : ActionOutcome
 }
 
+data class ShellExecutionResult(
+    val sessionId: String,
+    val output: String,
+    val exitCode: Int,
+    val cwd: String,
+)
+
+sealed interface ShellOutcome {
+    data class Success(val execution: ShellExecutionResult) : ShellOutcome
+    data class Failure(val reason: String) : ShellOutcome
+}
+
 interface CompanionController {
     val serverStatus: StateFlow<CompanionServerStatus>
     val pairingSession: StateFlow<PairingSessionInfo?>
@@ -58,7 +70,11 @@ interface CompanionController {
 
     suspend fun sendClipboard(device: Device): ActionOutcome
 
+    suspend fun sendSharedText(device: Device, text: String): ActionOutcome
+
     suspend fun pullClipboard(device: Device): ActionOutcome
+
+    suspend fun executeShell(device: Device, sessionId: String?, command: String): ShellOutcome
 
     suspend fun sendFile(
         device: Device,

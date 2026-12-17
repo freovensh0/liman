@@ -6,6 +6,8 @@ import dev.freovensh0.liman.companion.ActionOutcome
 import dev.freovensh0.liman.companion.CompanionController
 import dev.freovensh0.liman.core.model.Device
 import dev.freovensh0.liman.core.model.PickedFile
+import dev.freovensh0.liman.core.model.TransferDirection
+import dev.freovensh0.liman.core.model.TransferKind
 import dev.freovensh0.liman.core.model.TransferRecord
 import dev.freovensh0.liman.data.repository.DeviceRepository
 import dev.freovensh0.liman.data.repository.TransferRepository
@@ -74,6 +76,7 @@ class DeviceDetailViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(DeviceDetailUiState())
     val state: StateFlow<DeviceDetailUiState> = _state.asStateFlow()
+    private var failedFiles: List<PickedFile> = emptyList()
 
     init {
         viewModelScope.launch {
@@ -145,6 +148,7 @@ class DeviceDetailViewModel(
         viewModelScope.launch {
             var failedCount = 0
             var lastFailure: String? = null
+            val failedIndices = mutableSetOf<Int>()
             files.forEachIndexed { index, file ->
                 val outcome = runAction("Dosya gonderilemedi.") {
                     companionController.sendFile(device, file) { sentBytes, totalBytes ->
@@ -182,6 +186,7 @@ class DeviceDetailViewModel(
                     }
                     is ActionOutcome.Failure -> {
                         failedCount++
+                        failedIndices.add(index)
                         val reason = outcome.reason.ifBlank { "Dosya gonderilemedi." }
                         lastFailure = reason
                         _state.update { current ->
@@ -201,6 +206,7 @@ class DeviceDetailViewModel(
                     }
                 }
             }
+            failedFiles = files.filterIndexed { index, _ -> index in failedIndices }
             val feedback = if (failedCount == 0) {
                 ActionFeedback("${files.size} dosya gonderildi.", false)
             } else {
@@ -208,6 +214,48 @@ class DeviceDetailViewModel(
                 ActionFeedback("$failedCount dosya gonderilemedi.$suffix", true)
             }
             _state.update { it.copy(filesBusy = false, filesFeedback = feedback) }
+        }
+    }
+
+    fun retryFailedFiles() {
+        val retryFiles = failedFiles
+        if (retryFiles.isEmpty() || _state.value.filesBusy) return
+        sendFiles(retryFiles)
+    }
+
+    fun retryTransfer(record: TransferRecord) {
+        val device = _state.value.device ?: return
+        when {
+            record.kind != TransferKind.FILE -> {
+                if (record.direction == TransferDirection.SENT) {
+                    sendClipboard()
+                } else {
+                    pullClipboard()
+                }
+            }
+            record.direction == TransferDirection.SENT -> {
+                val match = failedFiles.firstOrNull { it.name == record.displayName }
+                if (match != null) {
+                    sendFiles(listOf(match))
+                } else {
+                    _state.update {
+                        it.copy(
+                            filesFeedback = ActionFeedback(
+                                "Dosyanin kaynagi yok. Dosyayi yeniden secin.",
+                                true,
+                            ),
+                        )
+                    }
+                }
+            }
+            else -> _state.update {
+                it.copy(
+                    headerFeedback = ActionFeedback(
+                        "Karsi cihazdan gelen dosya otomatik yeniden denenemez.",
+                        true,
+                    ),
+                )
+            }
         }
     }
 

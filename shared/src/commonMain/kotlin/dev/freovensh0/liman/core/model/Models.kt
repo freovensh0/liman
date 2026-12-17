@@ -42,6 +42,15 @@ data class TransferRecord(
     val updatedAt: Long,
 )
 
+data class SharedPayload(
+    val text: String? = null,
+    val files: List<PickedFile> = emptyList(),
+    val error: String? = null,
+) {
+    val isEmpty: Boolean
+        get() = text.isNullOrBlank() && files.isEmpty()
+}
+
 sealed interface ClipboardContent {
     data class Text(val text: String) : ClipboardContent
 

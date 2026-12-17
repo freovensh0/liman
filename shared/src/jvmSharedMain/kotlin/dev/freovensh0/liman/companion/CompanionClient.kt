@@ -87,6 +87,20 @@ class CompanionClient(
         response.body()
     }
 
+    suspend fun executeShell(
+        device: Device,
+        request: ShellRequestDto,
+        callerDeviceId: String,
+    ): ShellResponseDto = withContext(Dispatchers.IO) {
+        val response = httpClient.post("${baseUrl(device.host, device.port)}/api/v1/shell") {
+            authenticate(device, callerDeviceId)
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }
+        ensureSuccess(response)
+        response.body()
+    }
+
     fun close() {
         httpClient.close()
     }

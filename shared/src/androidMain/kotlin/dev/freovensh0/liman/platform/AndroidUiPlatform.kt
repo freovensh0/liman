@@ -1,15 +1,23 @@
 package dev.freovensh0.liman.platform
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -48,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -56,6 +65,7 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
+import dev.freovensh0.liman.R
 import dev.freovensh0.liman.core.model.PickedFile
 import dev.freovensh0.liman.ui.components.LimanButton
 import dev.freovensh0.liman.ui.components.LimanButtonStyle
@@ -69,6 +79,7 @@ import okio.source
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 @Composable
 actual fun rememberFilePicker(onPicked: (List<PickedFile>) -> Unit): () -> Unit {
@@ -503,3 +514,111 @@ actual fun openTailscaleApp(): Boolean {
         true
     }.getOrDefault(false)
 }
+
+@Composable
+actual fun rememberBiometricUnlock(
+    onSuccess: () -> Unit,
+    onFailure: (String) -> Unit,
+): BiometricUnlock {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findFragmentActivity() }
+    val successState = rememberUpdatedState(onSuccess)
+    val failureState = rememberUpdatedState(onFailure)
+    val available = remember(activity) {
+        if (activity == null) {
+            false
+        } else {
+            runCatching {
+                BiometricManager.from(activity)
+                    .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+                    BiometricManager.BIOMETRIC_SUCCESS
+            }.getOrDefault(false)
+        }
+    }
+    val prompt = remember(activity) {
+        if (activity == null) {
+            null
+        } else {
+            BiometricPrompt(
+                activity,
+                ContextCompat.getMainExecutor(activity),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        successState.value()
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        failureState.value(errString.toString())
+                    }
+                },
+            )
+        }
+    }
+    return BiometricUnlock(
+        available = available && prompt != null,
+        request = {
+            val active = prompt ?: return@BiometricUnlock
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Liman kilidi")
+                .setSubtitle("Uygulamayi acmak icin dogrulan")
+                .setNegativeButtonText("Iptal")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                .build()
+            runCatching { active.authenticate(info) }.onFailure { error ->
+                failureState.value(error.message ?: "Biyometrik dogrulama baslatilamadi.")
+            }
+        },
+    )
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
+}
+
+actual fun hashSecret(value: String): String = sha256Hex(value)
+
+private const val EVENT_CHANNEL_ID = "liman_events"
+private val EventNotificationIds = AtomicInteger(2000)
+
+actual fun showLocalNotification(title: String, body: String) {
+    val context = AndroidContextHolder.appContext ?: return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        return
+    }
+    runCatching {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                EVENT_CHANNEL_ID,
+                "Liman olaylari",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: return
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            launchIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = Notification.Builder(context, EVENT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_liman_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(EventNotificationIds.incrementAndGet(), notification)
+    }
+}
+
+actual fun currentAutostartState(): AutostartState = AutostartState(supported = false, enabled = false)
+
+actual fun setAutostartEnabled(enabled: Boolean): Boolean = false

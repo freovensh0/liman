@@ -193,8 +193,34 @@ class CompanionIntegrationTest {
                 assertNotNull(refreshedDevice.lastSeenAt)
                 assertTrue(refreshedDevice.updatedAt >= staleDevice.updatedAt)
 
+                val sharedText = nodeB.controller.sendSharedText(deviceAOnB, "paylasilan metin")
+                assertIs<ActionOutcome.Success>(sharedText)
+                assertEquals(ClipboardContent.Text("paylasilan metin"), nodeA.clipboard.content)
+
+                val shellStart = nodeB.controller.executeShell(deviceAOnB, null, "pwd")
+                assertIs<ShellOutcome.Success>(shellStart)
+                val shellSession = shellStart.execution.sessionId
+                assertTrue(shellSession.isNotBlank())
+                assertTrue(shellStart.execution.cwd.isNotBlank())
+                assertEquals(shellStart.execution.output.trim(), shellStart.execution.cwd)
+
+                val changedDir = nodeB.controller.executeShell(deviceAOnB, shellSession, "cd / && pwd")
+                assertIs<ShellOutcome.Success>(changedDir)
+                assertEquals("/", changedDir.execution.cwd)
+                assertEquals("/", changedDir.execution.output.trim())
+
+                val echo = nodeB.controller.executeShell(deviceAOnB, shellSession, "printf 'merhaba'")
+                assertIs<ShellOutcome.Success>(echo)
+                assertEquals("merhaba", echo.execution.output)
+                assertEquals(0, echo.execution.exitCode)
+
+                val failing = nodeB.controller.executeShell(deviceAOnB, shellSession, "sh -c 'exit 3'")
+                assertIs<ShellOutcome.Success>(failing)
+                assertEquals(3, failing.execution.exitCode)
+
                 val sshDevice = staleDevice.copy(kind = DeviceKind.SSH)
                 assertIs<ActionOutcome.Failure>(nodeB.controller.refreshDevice(sshDevice))
+                assertIs<ShellOutcome.Failure>(nodeB.controller.executeShell(sshDevice, null, "pwd"))
 
                 nodeA.controller.cancelPairing()
                 assertNull(nodeA.controller.pairingSession.value)

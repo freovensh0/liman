@@ -5,15 +5,21 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import dev.freovensh0.liman.platform.AndroidShareInbox
+import dev.freovensh0.liman.platform.readSharedPayload
 import dev.freovensh0.liman.presentation.LimanApp
 import dev.freovensh0.liman.service.LimanCompanionService
+import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
@@ -23,8 +29,35 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         startCompanionService()
         requestNotificationPermissionIfNeeded()
+        if (savedInstanceState == null) {
+            acceptShareIntent(intent)
+        }
         setContent {
-            LimanApp()
+            val sharedPayload by AndroidShareInbox.payload.collectAsState()
+            LimanApp(
+                incomingShare = sharedPayload,
+                onConsumeShare = { AndroidShareInbox.consume() },
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        acceptShareIntent(intent)
+    }
+
+    private fun acceptShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        lifecycleScope.launch {
+            val payload = readSharedPayload(applicationContext, intent)
+            if (payload != null) {
+                AndroidShareInbox.publish(payload)
+            } else {
+                AndroidShareInbox.publish(
+                    dev.freovensh0.liman.core.model.SharedPayload(error = "Paylasim icerigi okunamadi."),
+                )
+            }
         }
     }
 

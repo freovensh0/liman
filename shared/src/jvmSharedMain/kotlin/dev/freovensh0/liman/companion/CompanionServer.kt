@@ -10,6 +10,7 @@ import dev.freovensh0.liman.core.model.TransferRecord
 import dev.freovensh0.liman.core.model.TransferStatus
 import dev.freovensh0.liman.data.repository.DeviceRepository
 import dev.freovensh0.liman.data.repository.TransferRepository
+import dev.freovensh0.liman.platform.showLocalNotification
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
@@ -54,6 +55,7 @@ internal class CompanionServer(
     private val handlePairClaim: suspend (PairClaimRequest, String) -> PairClaimResponse?,
 ) {
     private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
+    private val shells = CompanionShells()
 
     suspend fun start() {
         ensurePortAvailable()
@@ -120,11 +122,33 @@ internal class CompanionServer(
                         return@post
                     }
                     withContext(Dispatchers.IO) { clipboardAccess.write(content) }
+                    runCatching { showLocalNotification("Liman", "Yeni pano alindi") }
                     call.respond(HttpStatusCode.NoContent)
                 }
                 post("/files") {
                     val device = call.requireDevice() ?: return@post
                     handleFileUpload(call, device)
+                }
+                post("/shell") {
+                    val device = call.requireDevice() ?: return@post
+                    val request = try {
+                        call.receive<ShellRequestDto>()
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (_: Throwable) {
+                        call.respond(HttpStatusCode.BadRequest, CompanionErrorResponse("Gecersiz komut istegi"))
+                        return@post
+                    }
+                    val response = runCatching {
+                        shells.execute(device.id, request.sessionId, request.command)
+                    }.getOrElse { error ->
+                        call.respond(
+                            HttpStatusCode.InternalServerError,
+                            CompanionErrorResponse(error.message ?: "Komut calistirilamadi"),
+                        )
+                        return@post
+                    }
+                    call.respond(response)
                 }
                 post("/pair/claim") {
                     val request = try {
@@ -182,6 +206,7 @@ internal class CompanionServer(
                 byteCount = written,
                 status = TransferStatus.COMPLETED,
             )
+            runCatching { showLocalNotification("Liman", "Dosya alindi: $savedName") }
             call.respond(FileSendResponse(savedName = savedName, bytes = written))
         } catch (cancellation: CancellationException) {
             throw cancellation

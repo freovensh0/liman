@@ -42,6 +42,9 @@ interface TransferDao {
 @Dao
 interface SettingDao {
     @Query("SELECT value FROM settings WHERE `key` = :key LIMIT 1")
+    fun observe(key: String): Flow<String?>
+
+    @Query("SELECT value FROM settings WHERE `key` = :key LIMIT 1")
     suspend fun get(key: String): String?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

@@ -160,6 +160,8 @@ fun DeviceDetailScreen(
                         onSendClipboard = viewModel::sendClipboard,
                         onPullClipboard = viewModel::pullClipboard,
                         onPickFiles = { pickFiles() },
+                        onRetryFailedFiles = viewModel::retryFailedFiles,
+                        onRetryTransfer = viewModel::retryTransfer,
                         onOpenTerminal = onOpenTerminal,
                         onOpenSftp = onOpenSftp,
                     )
@@ -226,6 +228,8 @@ private fun DeviceDetailBody(
     onSendClipboard: () -> Unit,
     onPullClipboard: () -> Unit,
     onPickFiles: () -> Unit,
+    onRetryFailedFiles: () -> Unit,
+    onRetryTransfer: (TransferRecord) -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenSftp: () -> Unit,
 ) {
@@ -285,6 +289,15 @@ private fun DeviceDetailBody(
                         .padding(bottom = LimanSpacing.x4),
                 )
             }
+        } else if (isCompanion) {
+            item(key = "companion-terminal") {
+                CompanionTerminalPanel(
+                    onOpenTerminal = onOpenTerminal,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = LimanSpacing.x4),
+                )
+            }
         }
 
         item(key = "opencode") {
@@ -316,6 +329,7 @@ private fun DeviceDetailBody(
                 FilesPanel(
                     state = state,
                     onPickFiles = onPickFiles,
+                    onRetryFailedFiles = onRetryFailedFiles,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = LimanSpacing.x4),
@@ -341,8 +355,33 @@ private fun DeviceDetailBody(
             key = { record -> record.id },
             contentType = { "transfer" },
         ) { record ->
-            TransferRow(record = record)
+            TransferRow(
+                record = record,
+                onRetry = { onRetryTransfer(record) },
+            )
         }
+    }
+}
+
+@Composable
+private fun CompanionTerminalPanel(
+    onOpenTerminal: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LimanPanel(modifier = modifier) {
+        MonoLabel("Terminal")
+        Spacer(Modifier.height(LimanSpacing.x2))
+        Text(
+            text = "Cihazin komut satirini uygulama icinde ac. Ek SSH ayari gerekmez.",
+            style = LimanType.Body,
+            color = LimanColors.TextSecondary,
+        )
+        Spacer(Modifier.height(LimanSpacing.x4))
+        LimanButton(
+            text = "Terminali ac",
+            onClick = onOpenTerminal,
+            style = LimanButtonStyle.Inverted,
+        )
     }
 }
 
@@ -503,6 +542,7 @@ private fun ClipboardPanel(
 private fun FilesPanel(
     state: DeviceDetailUiState,
     onPickFiles: () -> Unit,
+    onRetryFailedFiles: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LimanPanel(modifier = modifier) {
@@ -514,12 +554,24 @@ private fun FilesPanel(
             color = LimanColors.TextSecondary,
         )
         Spacer(Modifier.height(LimanSpacing.x4))
-        LimanButton(
-            text = if (state.filesBusy) "Gonderiliyor" else "Dosya gonder",
-            onClick = onPickFiles,
-            enabled = !state.filesBusy,
-            icon = LimanIcons.Folder,
-        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(LimanSpacing.x2),
+            verticalArrangement = Arrangement.spacedBy(LimanSpacing.x2),
+        ) {
+            LimanButton(
+                text = if (state.filesBusy) "Gonderiliyor" else "Dosya gonder",
+                onClick = onPickFiles,
+                enabled = !state.filesBusy,
+                icon = LimanIcons.Folder,
+            )
+            if (!state.filesBusy && state.fileProgress.any { it.status == FileTransferUi.FileTransferStatus.Failed }) {
+                LimanButton(
+                    text = "Basarisizlari tekrar dene",
+                    onClick = onRetryFailedFiles,
+                    style = LimanButtonStyle.Inverted,
+                )
+            }
+        }
         if (state.filesBusy) {
             Spacer(Modifier.height(LimanSpacing.x3))
             StatusLine(text = "Dosya aktarimi suruyor", active = false)
@@ -590,7 +642,10 @@ private fun FileProgressRow(file: FileTransferUi) {
 }
 
 @Composable
-private fun TransferRow(record: TransferRecord) {
+private fun TransferRow(
+    record: TransferRecord,
+    onRetry: () -> Unit,
+) {
     val failed = record.status == TransferStatus.FAILED
     val completed = record.status == TransferStatus.COMPLETED
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -619,6 +674,14 @@ private fun TransferRow(record: TransferRecord) {
             MonoLabel(
                 text = transferStatusLabel(record.status),
                 color = if (failed) LimanColors.Signal else LimanColors.TextSecondary,
+            )
+        }
+        if (failed) {
+            Spacer(Modifier.height(LimanSpacing.x2))
+            LimanButton(
+                text = "Tekrar dene",
+                onClick = onRetry,
+                horizontalPadding = 14.dp,
             )
         }
         Spacer(Modifier.height(LimanSpacing.x3))

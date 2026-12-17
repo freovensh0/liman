@@ -14,6 +14,7 @@ data class DeviceInfoDto(
         CAPABILITY_CLIPBOARD_TEXT,
         CAPABILITY_CLIPBOARD_IMAGE,
         CAPABILITY_FILES,
+        CAPABILITY_SHELL,
     ),
 )
 
@@ -43,6 +44,20 @@ data class ClipboardPayloadDto(
 data class FileSendResponse(
     val savedName: String,
     val bytes: Long,
+)
+
+@Serializable
+data class ShellRequestDto(
+    val sessionId: String? = null,
+    val command: String,
+)
+
+@Serializable
+data class ShellResponseDto(
+    val sessionId: String,
+    val output: String,
+    val exitCode: Int,
+    val cwd: String,
 )
 
 @Serializable
@@ -125,6 +140,7 @@ private const val HEX = "0123456789ABCDEF"
 const val CAPABILITY_CLIPBOARD_TEXT = "clipboard.text"
 const val CAPABILITY_CLIPBOARD_IMAGE = "clipboard.image"
 const val CAPABILITY_FILES = "files"
+const val CAPABILITY_SHELL = "shell"
 
 const val HEADER_DEVICE_ID = "X-Liman-Device-Id"
 const val HEADER_FILE_NAME = "X-Liman-File-Name"
